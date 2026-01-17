@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Quiz Pro 1-100</title>
+    <style>
+        :root {
+            --primary: #2980b9;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --error: #c0392b;
+            --bg: #ecf0f1;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --border: #dcdde1;
+        }
+
+        body.dark-mode {
+            --bg: #121212;
+            --card-bg: #1e1e1e;
+            --text: #e0e0e0;
+            --border: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; }
+
+        /* Toolbar Tiện ích */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 10px 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 5px;
+            z-index: 100;
+        }
+
+        .btn-tool {
+            background: #eee;
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #333;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        body.dark-mode .btn-tool { background: #333; color: #eee; }
+
+        /* Menu Chọn Phần */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .part-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .part-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(52,152,219,0.3); }
+
+        /* Quiz Card */
+        .quiz-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .q-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .q-text { font-size: 1.2em; line-height: 1.6; margin-bottom: 25px; white-space: pre-wrap; }
+
+        .options-grid { display: grid; gap: 12px; }
+
+        .option-btn {
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            padding: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            transition: 0.2s;
+            color: var(--text);
+            font-size: 1em;
+        }
+        .option-btn:hover:not([disabled]) { border-color: var(--primary); background: rgba(52,152,219,0.05); }
+        .option-btn.correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .option-btn.wrong { background: var(--error) !important; color: white; border-color: var(--error); }
+
+        .controls { margin-top: 25px; display: flex; justify-content: flex-end; }
+        #next-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none;
+            font-weight: bold;
+        }
+
+        .result-screen { text-align: center; display: none; padding: 40px 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="toolbar">
+        <div>
+            <button class="btn-tool" id="btn-home" style="display:none" onclick="goHome()">🏠 Menu</button>
+            <span id="nav-title" style="margin-left:8px; font-weight:bold">English Quiz</span>
+        </div>
+        <div>
+            <button class="btn-tool" onclick="changeFontSize(-2)">A-</button>
+            <button class="btn-tool" onclick="changeFontSize(2)">A+</button>
+            <button class="btn-tool" onclick="toggleDarkMode()">🌓</button>
+        </div>
+    </div>
+
+    <div id="menu-screen" class="quiz-card" style="display: block;">
+        <h3 style="text-align: center;">Chọn Phần Thi (1-100)</h3>
+        <div class="menu-grid">
+            <button class="part-btn" onclick="startQuiz('p1')">Phần 1 (1-20)</button>
+            <button class="part-btn" onclick="startQuiz('p2')">Phần 2 (21-40)</button>
+            <button class="part-btn" onclick="startQuiz('p3')">Phần 3 (41-60)</button>
+            <button class="part-btn" onclick="startQuiz('p4')">Phần 4 (61-80)</button>
+            <button class="part-btn" onclick="startQuiz('p5')">Phần 5 (81-100)</button>
+            <button class="part-btn" style="background:#e67e22" onclick="startQuiz('all')">Tất cả 100 câu</button>
+            <button class="part-btn" style="background:#9b59b6" onclick="startQuiz('random')">Thi Ngẫu Nhiên</button>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="quiz-card">
+        <div class="q-header">
+            <span>Câu: <span id="current-q">1</span>/<span id="total-q">20</span></span>
+            <span style="color:var(--success)">Đúng: <span id="score">0</span></span>
+        </div>
+        <div id="question-text" class="q-text"></div>
+        <div id="options-container" class="options-grid"></div>
+        <div class="controls">
+            <button id="next-btn" onclick="nextQuestion()">Tiếp theo ➜</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="quiz-card result-screen">
+        <h2>🎉 Hoàn Thành!</h2>
+        <div style="font-size: 1.5em; margin-bottom: 25px;">
+            Kết quả: <strong id="final-score" style="color: var(--success)">0</strong> / <span id="final-total">0</span>
+        </div>
+        <button class="part-btn" style="width:200px" onclick="goHome()">Làm phần khác</button>
+    </div>
+</div>
+
+<script>
+    const rawData = [
+        { q: "1. Paula\nDo you want to go to the concert with James tonight? Ring him before six to tell him. He’ll go with someone else if he doesn’t hear from you by then.\nTim", answers: ["Paula won’t be able to go to the concert unless she phones James by six.", "James wants Paula to find someone to go to the concert with him.", "James can no longer go to the concert with Paula at six.", "Jan can’t go to the concert with Paula."] },
+        { q: "2. To: All students\nFrom: College Secretary\nCan I remind you that all essays are due to this Friday? No late work will be accepted unless accompanied by a doctor’s letter", answers: ["Students may hand in their essays after Friday if they can prove illness.", "The college secretary will post students their essays on Friday.", "Unless your essay is due by Friday, you do not need to reply.", "If your essay is by Friday, you have to reply."] },
+        { q: "3. Chris\nI’ve written this letter to Sam but I can’t find his address. Have you got it? If not, can you ring Mum and ask her? Then please post it.\nSarah\n- Chris should:", answers: ["Send the letter when she has found out the address.", "Phone Sam if he doesn’t know the address.", "Ask Mum to write the address and then send the letter.", "Write a letter to Sam."] },
+        { q: "4. This office can only take bookings at least twenty-four hours in advance of departure", answers: ["This office doesn’t take bookings for the same day as you travel.", "If you book tickets here you will receive them a day later.", "You can book tickets at this office twenty -four hours a day.", "Unless you books tickets here, you will receive them a day later."] },
+        { q: "5. The gym is closed\n3-5 p.m. Friday\nfor staff training", answers: ["The public can use the gym for part of Friday.", "The gym is closed for one day.", "No staff are available on Friday after 5 p.m.", "The gym is closed every day."] },
+        { q: "6. Debbie,\nBrian’s decided to attend the advanced guitar class and not the intermediate, and hopes you will too. Please let him know. It starts immediately after the immediate class.\nVickie", answers: ["Brian wants Debbie to go to the same guitar class as him.", "Debbie should tell Brian the exact time his guitar class starts", "Brian is asking to join the advanced guitar class.", "Debbie should go to advanced class."] },
+        { q: "7. Children’s Science Exhibition\nMachines have buttons which should be pressed to make them start.", answers: ["The machines are designed so that children can operate them.", "Children should be careful not to touch the machines.", "The machines are models which do not work.", "Children should not be careful with the machines."] },
+        { q: "8. SPORTS CENTER\nPLEASE REPORT LOST PROPERTY IMMEDIATELY TO ANY MEMBER OF STAFF", answers: ["Tell the staff what you have lost without delay.", "Ask a member of staff to show you the lost property list.", "The staff will fill in a lost property report immediately.", "Tell the staff to collect the lost items."] },
+        { q: "9. Coach trip:\nNo places available. If you’ve paid a deposit, final payment due tomorrow\nTomorrow is the last day for:", answers: ["paying what you owe for the coach trip.", "saying you want to go on the coach trip.", "paying a deposit for the coach trip.", "answering the phone."] },
+        { q: "10. Please use upstairs waiting room if you have an appointment with the nurse", answers: ["Wait upstairs to see the nurse.", "The nurse can only see patients with appointments.", "You can go upstairs to make appointments with the nurse.", "The nurse can help everybody here."] },
+        { q: "11. FOR SALE\nGremlins Computer Games (age 8 and above)\nUnwanted gift –box unopened\nRing 282137", answers: ["The owner of the computer games that is for sale has never used it.", "The computer games is for sale because the owner is too old for it.", "The person selling the computer games no longer wants to play with it.", "The seller can’t use it."] },
+        { q: "12. STUDENTS WITHOUT MEAL TICKETS FOR TODAY MUST PAY FOR ALL FOOD, SNACKS AND DRINKS", answers: ["You have to pay for meal if you don’t have a ticket.", "You cannot use ticket to pay for your meal today.", "If you need a meal ticket you can pay for it here.", "Unless you need a meal ticket, you can pay for it here."] },
+        { q: "13. Sorry\nNo dogs Unless Carried", answers: ["Dogs must be held.", "Dogs must be kept on a chain.", "Dogs must walk with their owners.", "Dogs must be free."] },
+        { q: "14. Important!\nDo NOT connect the printer cable to your computer until you have installed the software provided.", answers: ["You must connect the cable after you install the software.", "You must connect the cable before you install the software.", "You must not connect the cable to the printer.", "You must connect the cable right now."] },
+        { q: "15. SUPER SAVER TICKETS CANNOT BE USED ON FRIDAYS", answers: ["Supersaver tickets can be used every day except Fridays.", "You can save money by travelling on a Friday.", "You need a special ticket to travel on a Friday.", "You should save money for travelling."] },
+        { q: "16. Maria,\nMum wanted me to go shopping after school and get vegetables for tonight’s supper. She forgot I’m going swimming - could you do it instead? Let me know!\nSean", answers: ["Sean is hoping that Maria will do him a favour.", "Maria has to prepare supper after school tonight.", "Mum has asked Sean to help her instead of going swimming.", "Maria has to go swimming after school."] },
+        { q: "17. From: Martin\nTo: Ben\nI’m thinking about what subjects to study at college. Computer Science looks interesting, but I don’t know much about it. I’d really like your opinion!", answers: ["Martin is emailing Ben to ask for advice about a college course.", "Martin is emailing Ben to tell Ben his decision about a subject.", "Martin is emailing Ben to make a suggestion to Ben about studying.", "Martin is emailing Ben to tell Ben to give his opinion."] },
+        { q: "18. ABC CINEMA\nALL THIS WEEK - Startruck\nSaturday/Sunday: student reductions (ID card required)", answers: ["To see Startruck more cheaply, go at the weekend with your student card.", "There is a special showing of Startruck for students on Saturday and Sunday.", "It’s possible for students to see Startruck at reduced price all this week.", "There is a film show every night."] },
+        { q: "19. To: All students\nFrom: Mrs. Anderson\nSchool concert practice: all actors taking part should attend, and also musicians - we’re short of those! Art students - thanks for painting the stage!\nFor the concert, Mrs. Anderson needs more students who", answers: ["can play a musical instrument.", "are willing help with the stage.", "know how to act.", "can play sports."] },
+        { q: "20. Andrew,\nMy dad’s not taking me to the volleyball match tonight - I’m sick so we can’t give you a lift as promised. Would your dad drive you instead?\nCall me,\nMax", answers: ["Max is suggesting Andrew’s dad may have to take Andrew to the match.", "Andrew is asking whether he can have a lift to the match with Max.", "Max wants to know if Andrew’s dad can drive them both to the match.", "Max wants Andrew to collect him."] },
+        { q: "21. From: Sarah Lewis\nTo: Ellie Simpson\nHi Ellie,\nJust to let you know that Martin is ill, so he isn’t coming bowling with us. Paul still wants to come, but he has to be home at eight o’clock.\nIs it ok to meet at five o’clock instead of six so that we have enough time?", answers: ["Sarah wants to know if Ellie can meet up earlier than planned.", "Sarah wants to know if Paul wants to go bowling with them.", "Sarah wants to know if eight o’clock is too late to get home.", "Sarah wants to know if we have enough time."] },
+        { q: "22. SPORTS HALL\nFinal five minutes of bookings must be used to put equipment away", answers: ["The hall must be cleared of equipment in the five minutes before bookings end.", "You have five minutes after bookings have finished to return any sports etc.", "Bookings now include an extra five minutes for equipment to be put away.", "The hall must be closed in the five minutes before bookings end."] },
+        { q: "23. What should teams do?\nBOAT RACE!\nSaturday from 3 pm at Green Park Lake.\nAll teams should sign up before\nThursday to take part.\nBig prizes for the winners", answers: ["Register before the race.", "Arrive at the lake on time.", "Meet at the park on Thursday.", "Meet at the Green Lake on Friday."] },
+        { q: "24. All passengers please note:\nRemember to put your ticket in the machine at the platform gate.\nWhere is this sign?", answers: ["at a railway station.", "at an airport.", "on a bus.", "at a restaurant."] },
+        { q: "25. FOR SALE\nAlmost new smartphone still in its box.\nLots of games and other applications on already.\nCall 937764410", answers: ["The advertisement says that you can do many things with this phone.", "The advertisement says that the phone is new.", "The advertisement says that someone wants to buy a smartphone.", "The advertisement says that you have to pay a lot of money to buy the phone."] },
+        { q: "26. Food served daily\n9.00 A.m.-5.00p.m\nLunchtime Special offer\n50% off all meals for the over -60s", answers: ["There is lunchtime discount for people over the age of 60.", "There is special food for people who are 60 years old.", "Meals are half price between the hours of nine and five.", "The food is served five days a week."] },
+        { q: "27. From: College office\nTo : All students\nPlease note that student identity cards will be available for collection from 25 September.", answers: ["The first day students can pick up identity cards is 25 September.", "Student identity cards are only available until 25 September.", "Students should bring their identity cards with them on 25 September.", "The students go to the college office every day."] },
+        { q: "28. This car park has\n24-hour security cameras in operation", answers: ["There is security in this car park day and night.", "The cameras are not operating at the moment", "This car park is only safe during the day.", "This car park is not safe during the night."] },
+        { q: "29. Please keep your receipt\nRefund or exchange available up to 20 days after you buy clothes.\nShow your receipt when returning any items", answers: ["If you want to take something back, you must prove when you bought it.", "Everyone can get their money back for clothes they bought here.", "You must wait for twenty days before you bring anything back here.", "You don’t need to keep the receipt after buying goods here."] },
+        { q: "30. Great sports bike\nIn perfect condition - less than two years old - quick sale needed - offers welcome (not less than €100). Abdul 0775 221 321", answers: ["Abdul would accept €100.", "Abdul bought this bike two years ago.", "Abdul’s bike needs only a few repairs", "Abdul needs to sell a motorbike."] },
+        { q: "31. Hot and cold snacks served\nAll day", answers: ["You can get a light meal here.", "You can buy drinks here, but not food.", "Sit down and the waiter come to serve you.", "We sell food in the morning."] },
+        { q: "32. From: Tina\nTo : Yolanda\nDid I leave a book in your car? The thing is, it’s not mine\n- I borrowed it from my brother who now wants it back!\nWhat does Tina want Yolanda do?", answers: ["look for a book she has lost", "lend her a book.", "return the book she borrowed.", "buy a new book"] },
+        { q: "33. ALL VISITORS SHOULD REPORT TO THE OFFICE ON ARRIVAL", answers: ["Please go to the office when you first come here.", "Please call the office to make an appointment.", "Please go to the office before you leave.", "Please call the office after you leave."] },
+        { q: "34. To: Luca\nFrom: Matteo\nThe football match is going to be on Saturday this week, instead of Sunday. Usual time and place. Everyone else can still play. OK for you?", answers: ["will take place on a different day.", "will have different players.", "will be starting later than usual.", "will be cancelled."] },
+        { q: "35. PLEASE SPEAK QUIETLY IN THE LIBRARY AREA. PEOPLE ARE STUDYING NEARBY", answers: ["You should try not to disturb people.", "You can only stay here if you are studying.", "You are not allowed to talk here.", "You are not allowed to study here."] },
+        { q: "36. To: Emily\nFrom: Katie\nIf you bring your student card tomorrow, your train ticket will cost less. I’ve found my card. See you in queue at ticket office.", answers: ["Katie will meet Emily before they get on the train.", "Emily’s train ticket will be cheaper than Katie’s.", "Katie will buy Emily’s train ticket for her.", "Katie hasn’t found her student card."] },
+        { q: "37. Good sports bike\nIn perfect condition - less than two years old - quick sale needed - offers welcome (not less than €150). \nTim 0775 221 321", answers: ["Tim would accept €150.", "Tim bought this bike two years ago.", "Tim’s bike needs only a few repairs.", "Tim wants to sell his motorbike."] },
+        { q: "38. LOCKERS IN THIS AREA ARE RESERVED FOR USE BY VISITING TEAM ONLY", answers: ["Members of the local swimming team can’t use these lockers.", "Swimmers from visiting team needn’t pay to use lockers.", "Anyone who takes part in a swimming competition may use these lockers.", "Members of visiting team can’t use these lockers."] },
+        { q: "39. EXIT\nTHIS DOOR MAY ONLY BE USED BY STAFF AFTER 5 P.M", answers: ["You may use this door in the evening if you work here.", "People who work here must leave the building by 5 p.m.", "You must ask a member of staff to unlock this door.", "You can’t work here after 5p.m."] },
+        { q: "40. Chris\nI’ve written this letter to Sam, but I can’t find his address. Have you got it? If not, can you ring Mum and ask her? Then please post it.\nSarah", answers: ["Chris should send the letter when she has found out the address.", "phone Sam if he doesn’t know the address.", "ask Mum to write the address and then send the letter.", "find Sam’s address and write a letter to him"] },
+        { q: "41. TENNIS LESSONS\nIn bad weather, table tennis will take place in the clubhouse instead.", answers: ["Tennis lessons may take place indoors or outdoors, depending on the weather.", "The next tennis lesson has been cancelled due to bad weather.", "If it rains, a different activity will be available.", "If it rains, a different activity will not be available."] },
+        { q: "42. ZIGGY’S INTERNET café\n45 mins - $1.00\n4 hours or more - $5.00", answers: ["There is a maximum charge of $5.00 to use the Internet.", "You can use the internet for up to four hours at a time", "If you wish to use the internet for more than 45 minutes speak to Ziggy.", "There is a minimum charge of $5.00 to use the internet."] },
+        { q: "43. James - I loved that T-shirt you were wearing last night! Did you get it from a shop in town? I’d really like a similar one for myself. - Tamara", answers: ["Tamara wants to know where James bought his T- shirt.", "Tamara wants to know which T-shirt James bought yesterday.", "Tamara wants to know when James will wear his new T- shirt.", "Tamara wants to know when James bought his T- shirt."] },
+        { q: "44. Hi Kath,\nI climbed this mountain yesterday. It was hard work but the clouds lifted when I got to the top so it was worth it in the end!\nHelen", answers: ["Although it was difficult, Helen was pleased she had climbed the mountain.", "Helen enjoyed climbing the mountain but couldn’t see anything from the top.", "Helen regrets her decision to climb the mountain.", "Helen didn’t climb this mountain yesterday."] },
+        { q: "45. From: Simon\nTo: Tim\nI’m going camping with Eddie next weekend. Do you want to join us? If you do, we’ll need to use your big tent. Call me this evening.", answers: ["to invite Tim on a camping trip.", "to ask Tim to lend him a tent.", "to tell Tim about a change of plan.", "to ask Tim to lend him a money."] },
+        { q: "46. From tomorrow, buses will depart every 10 minutes instead of every 20 minutes.", answers: ["After today, there will be more buses than before.", "Until tomorrow, bus journeys will take ten minutes longer.", "Buses will leave ten minutes earlier tomorrow.", "After today, there will be fewer buses than before."] },
+        { q: "47. Sports Hall\nDon't leave clothes in lockers overnight. Keys for lockers available at reception desk", answers: ["You must remove your clothes from the lockers by the end of the day.", "You mustn't leave keys in the lockers after taking your clothes out.", "Any clothes left overnight can be collected from the reception desk.", "You mustn’t remove your clothes from the lockers by the end of the day."] },
+        { q: "48. To 11 John\nFrom 11 Saskia\nAnna’s going to book the hotel tonight for our holiday. She wants you to send her £50 as she has to pay a deposit. Ring her if that’s a problem.", answers: ["let Anna know if he isn’t able to give her £50.", "tell Anna if he doesn't want to go to the hotel.", "send the deposit to the hotel for Anna.", "let Anna know if he is able to give her £50."] },
+        { q: "49. Go to desk in corner for concert tickets already paid for. Do not queue here.", answers: ["You shouldn't queue here if you've paid for your ticket in advance.", "There are still some tickets available at the desk in the comer.", "You should go to the desk in the corner to pay for your ticket.", "You should queue here if you've paid for your ticket in advance."] },
+        { q: "50. Gianni,\nA friend of mine has lent me this book about Peru. I know you’re flying next week so why don't you read it first?\nSarah", answers: ["Sarah is suggesting that Gianni reads the book before she does.", "Sarah’s friend recommended that Gianni read the book before his trip.", "Sarah has read the book and is advising Gianni to read it.", "Sarah’s friend recommended that Gianni read the book after his trip."] },
+        { q: "51. From tomorrow, trains will depart every 15 minutes instead of every 20 minutes.", answers: ["After today, there will be more trains than before.", "Until tomorrow, train journeys will take ten minutes longer.", "Trains will leave ten minutes earlier tomorrow.", "After today, there will be fewer trains than before."] },
+        { q: "52. Sports Hall\nDon't leave bags in lockers overnight. Keys for lockers available at reception desk.", answers: ["You must remove your bags from the lockers by the end of the day.", "You mustn't leave keys in the lockers after taking your clothes out.", "Any clothes left overnight can be collected from the reception desk", "You mustn’t remove your clothes from the lockers by the end of the day."] },
+        { q: "53. To Mary\nFrom Linda\nTina’s going to book the hotel tonight for our holiday. She wants you to send her £60 as she has to pay a deposit. Ring her if that’s a problem.", answers: ["let Anna know if he isn’t able to give her £60.", "tell Tina if he doesn't want to go to the hotel.", "send the deposit to the hotel for Tina", "let Tina know if he is able to give her £50"] },
+        { q: "54. Go to table in corner for concert tickets already paid for. Do not queue here.", answers: ["You shouldn't queue here if you've paid for your ticket in advance.", "There are still some tickets available at the desk in the comer.", "You should go to the table in the corner to pay for your ticket.", "You should queue here if you've paid for your ticket in advance."] },
+        { q: "55. Mary,\nA friend of mine has lent me this book about Peru. I know you’re flying next week so why don't you read it first?\nLinda", answers: ["Linda is suggesting that Mary reads the book before she does.", "Linda has read the book and is advising Mary to read it.", "Linda’s friend recommended that Mary read the book before his trip.", "Linda’s friend recommended that Mary read the book after his trip."] },
+        { q: "56. SPEAK QUIETLY IN THE CLASSROOM. PEOPLE ARE STUDYING NEARBY", answers: ["You should try not to disturb people", "You can only stay here if you are studying.", "You are not allowed to talk here", "You are not allowed to drink here."] },
+        { q: "57. From: Linda\nTo : Tina\nDid I leave a dictionary in your car? The thing is, it’s not mine - I borrowed it from my brother who now wants it back!", answers: ["look for a dictionary she has lost.", "lend her a dictionary", "buy her a dictionary", "return the dictionary she borrowed."] },
+        { q: "58. ALL GUESTS SHOULD REPORT TO THE OFFICE ON ARRIVAL", answers: ["Please go the office when you first come here", "Please go to the hotel before you leave.", "Please call the hotel to make an appointment", "Please go the police station when you come here."] },
+        { q: "59. Telephone message\nTo: Tim\nFrom: Matteo\nThe soccer match is going to be on Saturday this week, instead of Sunday. Usual time and place. Everyone else can still play. OK for you?", answers: ["will take place on a different day", "will have different players.", "will be starting later than usual.", "will take place on Monday"] },
+        { q: "60. Linda,\nMum wanted me to go shopping after school and get fruits for tonight’s supper. She forgot I’m going fishing - could you do it for me? Let me know!\nSean", answers: ["Sean is hoping that Linda will do him a favour.", "Linda has to prepare supper after school tonight.", "Mum has asked Sean to help her instead of going fishing.", "Linda has to go swimming after school."] },
+        { q: "61. Use upstairs waiting room if you have an appointment with the doctor.", answers: ["wait upstairs to see the doctor.", "You go upstairs to make appointments with the doctor.", "The doctor can only see patients with appointments.", "use the lift instead of stairs to see the doctor."] },
+        { q: "62. Teenager’s Exhibition\nMachines have buttons which should be pressed to make them start.", answers: ["The machines are designed so that teenagers can operate them.", "Children should be careful not to touch the machines.", "The machines are models which do not work.", "Machines are broken and use buttons to start."] },
+        { q: "63. SHOPPING CENTER\nPLEASE REPORT LOST PROPERTY IMMEDIATELY TO ANY STAFF", answers: ["tell the staff what you have lost without delay.", "ask a member of staff to show you the lost property list.", "The staff will fill in a lost property report immediately.", "tell any staff member about found property."] },
+        { q: "64. Boat trip:\nIf you’ve paid a deposit, final payment due tomorrow\nTomorrow is the last day for", answers: ["paying what you owe for the boat trip.", "saying you want to go on the boat trip.", "paying a deposit for the boat trip.", "booking a place for the trip"] },
+        { q: "65. Mary,\nTom’s decided to attend the advanced violin class and not the intermediate, and hopes you will too. Please let him know. It starts immediately after the immediate class.\nLee", answers: ["Tom wants Mary to go to the same violin class as him.", "Mary should tell Tom the exact time his violin class starts.", "Tom is asking to join the advanced violin class.", "Tom invites Mary to attend the intermediate class."] },
+        { q: "66. NO BIKE AGAINST THE DOOR PLEASE!", answers: ["do not leave your bike touching the door.", "Broken glass may damage your bike tires.", "Your bike may not be safe here.", "lean your bike on glass"] },
+        { q: "67. NOTICES\nTo order your class photo, sign below.\n$8.50 each, 20% discount on three or more copies ( payment to office immediately)", answers: ["The price per photo is reduced if several are ordered at once.", "There will be a class photo if enough people sign here.", "Your photo will cost less if you pay the office in advance", "Your photo will cost more if you pay the office in advance"] },
+        { q: "68. Company security\nOffice staff must have their identity cards with them at all time", answers: ["The company insists office workers carry an identity card.", "Staff identity cards are available at the office.", "It is not required to carry ID cards.", "show your identity cards when asked to do so."] },
+        { q: "69. Evening performance\nREFERESHMENTS ARE SERVED ONLY DURING THE INTERVAL", answers: ["You can have a drink during the break.", "Help yourself to drinks after the performance", "Snacks are available before the performance.", "You can refresh yourself."] },
+        { q: "70. Tim,\nNo more eggs left, so I’ll collect some at the farm. Please buy the bread in town and tell Megan to get a salad ready tonight.\nMum", answers: ["bread.", "salad.", "eggs", "cheese"] },
+        { q: "71. Shop delivery vehicles unload here 09.00 a.m. - 11.00 a.m. daily.\nCustomer parking permitted at any other time", answers: ["Customers may park here when vehicles are not unloading.", "customers may not park outside the shop for up to two hours.", "You may unload your delivery vehicle there after ten o’clock.", "Customers can park here from 08.00 a.m. to 10.00 a.m."] },
+        { q: "72. TONIGHT’S PERFORMANCE\nThis window is only for collecting the tickets you have paid for", answers: ["This window is only for collecting the tickets you have reserved.", "Remaining tickets for tonight’s performance are on sale at that window.", "There are no more tickets available for tonight’s performances.", "You can get tickets from this window only."] },
+        { q: "73. Debie,\nBrian’s decided to attend the advanced guitar class and not the intermediate, and hopes you will too. Please let him know. It starts immediately after the immediate class.\nVicky", answers: ["Brian wants Debie to go to the same guitar class as him.", "Debie shouldn’t tell Brian the exact time his guitar class starts.", "Brian is asking to join the advanced guitar class that Debie teaches.", "Brian advises Debie to go to the intermediate class."] },
+        { q: "74. A NARROW TUNNEL\nCyclists – leave road and join pavement, but look out for pedestrians!", answers: ["Pedestrians and cyclists should go through the tunnel on the pavement.", "Car drivers should not look out for cyclists and pedestrians in the road.", "This tunnel is for cyclists and pedestrians only.", "Cyclists can join the pavement without noticing the pedestrians."] },
+        { q: "75. Lifts out of order until further notice\nAccess to chemistry labs by the stairs.", answers: ["You have to walk up to the labs because the lift is not working.", "There will soon be a new lift to the upstairs labs.", "Students and staff cannot get to the science labs at the moment.", "You can contact chemistry labs by lift or by the stairs."] },
+        { q: "76. NO BICYCLES AGAINST GLASS PLEASE!", answers: ["Do not leave your bicycles touching the window.", "Broken glass may damage your bicycle tires", "Your bicycle may not be safe here.", "Lean glass against your bike."] },
+        { q: "77. NOTICE\nTo order your class photo, sign below.\n$8.50 each, 30% discount on three or more copies ( payment to office immediately)", answers: ["The price per photo is reduced if several are ordered at once.", "There will be a class photo if enough people sign there.", "Your photo will cost less if you pay the office in advance", "You can pay photo price later."] },
+        { q: "78. Company security\nOffice staff must have their identity cards with them at all time.", answers: ["The company insists office workers carry an identity card.", "Show your identity cards when you are asked to do so.", "Staff identity cards are always available at the office.", "It is optional to wear ID cards."] },
+        { q: "79. Evening performance\nREFRESHMENTS ARE SERVED ONLY DURING THE INTERVAL", answers: ["You can have a drink during the break.", "Help yourself to drinks and foods after the performance", "Snacks are available before the performance.", "Food is served during the performance."] },
+        { q: "80. Peter,\nNo more eggs left, so I’ll collect some at the farm. Please buy the bread in town and tell Meck to get a salad ready tonight.\nDad\nDad wants Peter to buy", answers: ["Bread", "Eggs", "Milk", "Rice"] },
+        { q: "81. Polly – I phoned the bike shop about getting yours mended. If they’re closed, leave your bike outside (locked, of course) and put your keys in their letter box.", answers: ["Polly can leave her bicycle for repair even when the shop is closed.", "Polly should leave her keys so that the repair shop can lock her bicycle.", "Polly's bicycle will be left outside when it is repaired.", "Polly can’t leave her bicycle for repair even when the shop is closed."] },
+        { q: "82. Choose a pair of gloves\nFREE\nwhen you buy a coat today", answers: ["You are given some gloves if you buy a coat today.", "You can get a discount on a coat if you buy some gloves today.", "We have gloves to match the coats we sell.", "You can get two pairs of gloves if you try on a coat today."] },
+        { q: "83. ANY LOST PROPERTY LEFT HERE AFTER TWO WEEKS IS SOLD", answers: ["We keep things people have lost for a maximum of two weeks.", "We give lost property away if it is not collected after two weeks.", "We will look after your property for two weeks if you pay a fee.", "We will sell lost property immediately it is left."] },
+        { q: "84. To: Mark\nFrom: Clive\nYou left your CD Walkman in my car. My brother will bring it to your house tomorrow.", answers: ["Clive's brother will return the Walkman to Mark.", "Clive borrowed Mark's Walkman.", "Mark wants to use Clive's Walkman on a journey.", "Mark hope to keep Clive’s Walkman in his car."] },
+        { q: "85. PHOTOCOPYING\nServe yourself\nCount number of copies\nPay assistant at til on way out", answers: ["Do your photocopying and pay for it when you leave.", "Put your money in the photocopier before you start to use it.", "Tell an assistant how many photocopies you need.", "Count number of copies and pay for it if you have money."] },
+        { q: "86. Please use upstairs waiting room if you have an appointment with the doctor or the nurse", answers: ["Wait upstairs to see the doctor or the nurse.", "You can go upstairs to make appointments with the doctor or the nurse.", "The doctor or the nurse can only see patients with appointments.", "The doctor or the nurse may wait you in the waiting room."] },
+        { q: "87. Teenager’s Exhibit\nMachines have buttons which should be pushed to make them start.", answers: ["The machines are designed so that teenagers can operate them.", "Children must be careful not to touch the machines.", "The machines are models which do not work properly.", "Machines are broken and use buttons to start."] },
+        { q: "88. SHOPPING MALL\nPLEASE REPORT YOUR LOST PROPERTY IMMEDIATELY TO ANY MEMBER OF OUR STAFF", answers: ["tell our staff what you have lost without delay.", "ask a member of our staff to show you the lost property list.", "Our staff will fill in a lost property report immediately.", "tell any of our staff member about found property."] },
+        { q: "89. Coach trip:\nIf you’ve paid a previous deposit, last payment due tomorrow\nTomorrow is the last day for", answers: ["paying what you owe for the coach trip.", "talking you want to go on the coach trip.", "making a deposit for the coach trip.", "booking a place for the trip"] },
+        { q: "90. Debbie,\nBrian’s decided to join the advanced piano class and not the intermediate, and hopes you will too. Please let him know. It starts immediately after the immediate class.\nVickie", answers: ["Brian wants Debbie to go to the same piano class as him.", "Debbie should tell Brian the exact time his piano class starts", "Brian is asking to join the advanced piano class.", "Debbie should go to advanced class."] },
+        { q: "91. Shop delivery vehicles unload here 08.00 a.m. - 10.00 a.m.daily.\nCustomer parking permitted at any other time.", answers: ["Customers may park here when vehicles are not unloading.", "Customers may park outside the shop for up to two hours.", "You may unload your delivery vehicle here after ten o’clock", "Customers can park here from 08.00 a.m. to 10.00 a.m."] },
+        { q: "92. TONIGHT’S PERFORMANCE\nThis window is only for collecting tickets you have paid for.", answers: ["This window is only for collecting tickets you have reserved.", "Remaining tickets for tonight’s performance are on sale at this window.", "There are no more tickets available for tonight’s performance.", "You can get tickets from this window only."] },
+        { q: "93. John,\nPeter’s decided to attend the advanced guitar class and not the intermediate, and hopes you will too. Please let him know. It starts immediately after the immediate class.\nVickie", answers: ["Peter wants John to go to the same guitar class as him.", "John should tell Peter the exact time his guitar class starts.", "Peter is asking to join the advanced guitar class that John teaches.", "John advises John to go to the intermediate class."] },
+        { q: "94. NARROW TUNNEL\nCyclists – leave road and join pavement, but look out for pedestrians!", answers: ["Pedestrians and cyclists should go through the tunnel on the pavement.", "This tunnel is for cyclists and pedestrians only.", "Car drivers should look out for cyclists and pedestrians in the road.", "Cyclists can join the pavement without noticing pedestrians."] },
+        { q: "95. KEEP OFF THE GRASS!\nPlease walk on the path around the park and keep dogs on leads.\nThank you.", answers: ["Visitors to the park shouldn’t walk on the grass.", "Dogs aren’t allowed in the park", "There are lots of paths in the park.", "Keeping dogs on leads is permitted"] },
+        { q: "96. £5 extra charge if hired cycles and helmets are not returned by 6 pm.", answers: ["If you bring a bike back later than 6 pm, you will pay more.", "Hire of a bicycle and helmet cost £5 if you return them before 6 pm.", "Cyclists must wear helmets and be back no later than 6 pm.", "You needn’t return with helmets at 6 pm."] },
+        { q: "97. from: Sarah Lewis\nto : Ellie Simpson\nHi Ellie,\nJust to let you know that Martin is ill, so he isn’t coming bowling with us. Paul still wants to come, but he has to be home at eight o’clock.\nIs it ok to meet at five o’clock instead of six so that we have enough time?", answers: ["if Ellie can meet up earlier than planned.", "if Paul wants to go bowling with them.", "if eight o’clock is too late to get home.", "if Ellie wants to meet at home."] },
+        { q: "98. Hollins Farm Campsite\nNo groups of 4 or more unless by previous arrangement.", answers: ["Groups of more than three should contact the campsite before arriving.", "All campers must reserve a place in advance.", "Groups bigger than four are not allowed on this site.", "Four or more groups can camp here"] },
+        { q: "99. Lift out of order until further notice\nAccess to chemistry labs by the stairs.", answers: ["You have to walk up to the labs because the lift is not working.", "There will soon be a new lift to the upstairs labs.", "Students and staff cannot get to the science labs at the moment.", "Students cannot get to the science labs at the moment."] },
+        { q: "100. FOR SALE\nAlmost new smartphone still in its box.\nLots of games and other applications on already.\nCall 937764410", answers: ["you can do many things with this phone.", "the phone is new.", "someone wants to buy a smart phone.", "You can play fun games on the smart phone."] }
+    ];
+
+    let currentSet = [];
+    let currentIndex = 0;
+    let score = 0;
+    let currentFS = 18;
+
+    function startQuiz(mode) {
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        document.getElementById('btn-home').style.display = 'inline-block';
+        
+        if(mode === 'p1') { currentSet = rawData.slice(0, 20); document.getElementById('nav-title').innerText = "Phần 1"; }
+        else if(mode === 'p2') { currentSet = rawData.slice(20, 40); document.getElementById('nav-title').innerText = "Phần 2"; }
+        else if(mode === 'p3') { currentSet = rawData.slice(40, 60); document.getElementById('nav-title').innerText = "Phần 3"; }
+        else if(mode === 'p4') { currentSet = rawData.slice(60, 80); document.getElementById('nav-title').innerText = "Phần 4"; }
+        else if(mode === 'p5') { currentSet = rawData.slice(80, 100); document.getElementById('nav-title').innerText = "Phần 5"; }
+        else if(mode === 'all') { currentSet = [...rawData]; document.getElementById('nav-title').innerText = "Tất cả"; }
+        else if(mode === 'random') { 
+            currentSet = [...rawData].sort(() => Math.random() - 0.5).slice(0, 20); 
+            document.getElementById('nav-title').innerText = "Ngẫu nhiên";
+        }
+
+        currentIndex = 0;
+        score = 0;
+        document.getElementById('total-q').innerText = currentSet.length;
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const data = currentSet[currentIndex];
+        document.getElementById('current-q').innerText = currentIndex + 1;
+        document.getElementById('score').innerText = score;
+        document.getElementById('question-text').innerText = data.q;
+        document.getElementById('next-btn').style.display = 'none';
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+
+        const correctAns = data.answers[0];
+        const shuffled = [...data.answers].sort(() => Math.random() - 0.5);
+
+        shuffled.forEach(text => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = text;
+            btn.style.fontSize = (currentFS - 2) + 'px';
+            btn.onclick = () => {
+                if(btn.disabled) return;
+                const all = container.querySelectorAll('.option-btn');
+                all.forEach(b => b.disabled = true);
+                
+                if(text === correctAns) {
+                    btn.classList.add('correct');
+                    score++;
+                    document.getElementById('score').innerText = score;
+                } else {
+                    btn.classList.add('wrong');
+                    all.forEach(b => { if(b.innerText === correctAns) b.classList.add('correct'); });
+                }
+                document.getElementById('next-btn').style.display = 'block';
+            };
+            container.appendChild(btn);
+        });
+        window.scrollTo(0,0);
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if(currentIndex < currentSet.length) {
+            renderQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('final-total').innerText = currentSet.length;
+    }
+
+    function goHome() {
+        if(confirm("Bạn có muốn quay lại Menu chính?")) {
+            document.getElementById('menu-screen').style.display = 'block';
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('btn-home').style.display = 'none';
+            document.getElementById('nav-title').innerText = "English Quiz";
+        }
+    }
+
+    function toggleDarkMode() { document.body.classList.toggle('dark-mode'); }
+    function changeFontSize(delta) {
+        currentFS += delta;
+        document.getElementById('question-text').style.fontSize = currentFS + 'px';
+        document.querySelectorAll('.option-btn').forEach(b => b.style.fontSize = (currentFS - 2) + 'px');
+    }
+</script>
+</body>
+</html>
